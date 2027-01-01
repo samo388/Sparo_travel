@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { direction, isLocale, money, travelDate } from "../src/home/locale.ts";
 import { offerExpired } from "../src/home/filters.ts";
 import { pageValue, queryValue } from "../src/catalog/query.ts";
-import { siteOrigin } from "../src/home/site-origin.ts";
+import { indexingOrigin, siteOrigin } from "../src/home/site-origin.ts";
+import { tripDestination } from "../src/home/trip-planning.ts";
 
 test("supported locales have the correct direction and localized travel values", () => {
   assert.equal(direction("ar"), "rtl");
@@ -27,4 +28,22 @@ test("offers remain active through their example end date and SEO requires a con
   assert.equal(siteOrigin("https://example.test")?.origin, "https://example.test");
   assert.equal(siteOrigin("https://example.test/incorrect"), undefined);
   assert.equal(siteOrigin("invalid"), undefined);
+});
+
+test("indexing requires production, explicit opt-in, and a public HTTPS origin", () => {
+  const publicOrigin = siteOrigin("https://travel.sparo-tourism.com");
+  assert.equal(indexingOrigin(publicOrigin.host, publicOrigin, "true", "production"), publicOrigin);
+  assert.equal(indexingOrigin(publicOrigin.host, publicOrigin, "false", "production"), undefined);
+  assert.equal(indexingOrigin(publicOrigin.host, publicOrigin, "true", "development"), undefined);
+  assert.equal(indexingOrigin("localhost:3000", publicOrigin, "true", "production"), undefined);
+  for (const origin of ["https://127.0.0.1", "https://preview.localhost", "https://example.com", "http://travel.sparo-tourism.com"]) {
+    const local = siteOrigin(origin);
+    assert.equal(indexingOrigin(local.host, local, "true", "production"), undefined);
+  }
+});
+
+test("the native trip form keeps valid planning preferences and cannot redirect off site", () => {
+  assert.equal(tripDestination("ar", "luxor", "2028-02-29", "culture"), "/ar/destinations/luxor?date=2028-02-29&type=culture");
+  assert.equal(tripDestination("en", "//untrusted.test", "2027-02-29", "unknown"), "/en/destinations");
+  assert.equal(tripDestination("en", "", "", "", "New Valley"), "/en/destinations?search=New+Valley");
 });

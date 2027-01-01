@@ -107,7 +107,8 @@ Use `pnpm --filter @sparo/api dev`, `pnpm --filter @sparo/web dev`, or `pnpm --f
 | `AUTH_TRUSTED_PROXY_IPS` | API | Optional allowlist of reverse-proxy IP addresses |
 | `CATALOG_MEDIA_DIR` | API | Local upload storage root, defaulting to `apps/api/.catalog-media` |
 | `SPARO_CATALOG_API_URL` | Web server | Public catalog API origin, defaulting to `http://127.0.0.1:4000` |
-| `SPARO_SITE_URL` | Web server | Confirmed public origin for canonical URLs, sitemap, and indexing |
+| `SPARO_SITE_URL` | Web server | Confirmed public origin for canonical URLs and language alternates |
+| `SPARO_ENABLE_INDEXING` | Web server | Explicit opt-in. Homepage indexing requires `true`, a production build, and a request host matching the configured public HTTPS origin. |
 | `SPARO_CONTACT_EMAIL` | Web server | Optional published contact address |
 | `NEXT_PUBLIC_API_URL` | Web and admin examples | Reserved for browser API requests. Current web catalog reads run on the server |
 | `NODE_ENV` | API runtime | Production mode requires a database URL and enables Secure cookies |

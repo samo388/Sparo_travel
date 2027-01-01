@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
-import { siteOrigin } from "../home/site-origin";
+import { headers } from "next/headers";
+import { indexingOrigin } from "../home/site-origin";
 
-export default function robots(): MetadataRoute.Robots {
-  const origin = siteOrigin();
+export const dynamic = "force-dynamic";
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const origin = indexingOrigin((await headers()).get("host"));
   return origin ? { rules: { userAgent: "*", allow: "/" }, sitemap: new URL("/sitemap.xml", origin).href }
     : { rules: { userAgent: "*", disallow: "/" } };
 }

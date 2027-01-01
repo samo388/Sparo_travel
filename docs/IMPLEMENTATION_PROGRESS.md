@@ -60,6 +60,14 @@ Status — Complete.
 - Applied `20270101020000_catalog_management` to the existing PostgreSQL development database and the dedicated integration-test database. Migration status is current and Prisma reports no schema drift.
 - Passed Prisma validation, workspace TypeScript and ESLint checks, API and web builds, catalog and web tests, and existing health, database, and authentication regressions. End-to-end Edge checks verified both locales, live homepage data, Decimal rendering, image and video delivery with byte ranges, and immediate public removal after unpublishing.
 
+## Phase 4.5 — Customer homepage refinement
+
+- Refined the bilingual homepage with a cinematic hero, compact trip planning form, asymmetric destination photography, a lead experience with supporting rows, and simpler trust and footer sections.
+- Kept catalog reads live and streamed their sections behind the hero. The hero uses a high-priority responsive Next.js image. The trip form works without client JavaScript, and the homepage no longer inherits the catalog loading skeleton.
+- Added a favicon from the supplied badge, aligned visible and accessible brand names, and introduced an explicit production indexing opt-in tied to the configured public HTTPS host.
+- In comparable English mobile Lighthouse runs on the local production build, median performance rose from 88 to 100, accessibility stayed at 100, Best Practices rose from 96 to 100, and layout shift fell from 0.228 to 0. Median LCP fell from 1.97 s to 1.44 s and blocking time from 60 ms to 24 ms. SEO remained at 66 with local indexing deliberately disabled.
+- Passed web lint, TypeScript, five focused tests, and the production build. Edge checks covered both languages at six widths, keyboard controls, reduced motion, image loading, native search with JavaScript disabled, and SEO safeguards. The live catalog was read-only and empty for featured destinations and hotels. A separate in-memory fixture exercised populated layouts and detail links.
+
 ## Next phase
 
 Phase 5 — Travel packages, seasonal pricing, and offers. Build package, departure, add-on, and offer management on the published catalog and replace the remaining package and offer examples.

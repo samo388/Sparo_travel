@@ -1,8 +1,14 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { direction, isLocale, locales } from "../../home/locale";
 import { SiteFooter, SiteHeader } from "../../home/site-chrome";
 import "../globals.css";
+
+export const metadata: Metadata = {
+  icons: { icon: "/favicon.ico" },
+  robots: { index: false, follow: false },
+};
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));

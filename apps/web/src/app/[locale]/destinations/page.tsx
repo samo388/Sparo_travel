@@ -4,6 +4,7 @@ import { catalogText } from "../../../catalog/messages";
 import { pageValue, queryValue, type SearchParams } from "../../../catalog/query";
 import { CatalogCards, CatalogListFrame, CatalogUnavailable, Pagination } from "../../../catalog/views";
 import { isLocale } from "../../../home/locale";
+import { PlanningNote } from "../../../catalog/planning-note";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 
@@ -22,6 +23,7 @@ export default async function Page({ params, searchParams }: Props) {
   const query = { ...(search && { search }), ...(featured && { featured: "true" }) };
   const result = await catalog.destinations({ ...query, page: String(page) });
   return <CatalogListFrame locale={locale} kind="destinations" search={search} featured={featured}>
+    <PlanningNote locale={locale} query={inputs} />
     {result.ok ? <>
       <CatalogCards locale={locale} kind="destinations" items={result.value.items} />
       <Pagination locale={locale} base={`/${locale}/destinations`} {...result.value} query={query} />
