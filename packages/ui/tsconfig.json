@@ -1,0 +1,9 @@
+{
+  "extends": "@sparo/config/next.json",
+  "compilerOptions": {
+    "paths": { "@sparo/ui/*": ["./src/*"] }
+  },
+  "include": [
+    "src"
+  ]
+}

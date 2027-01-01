@@ -1,0 +1,545 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserKind {
+  ADMIN
+  CUSTOMER
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum BookingAvailability {
+  OPEN
+  CLOSED
+}
+
+enum TripType {
+  FIXED_DATE
+  ON_DEMAND
+}
+
+enum DiscountType {
+  FIXED
+  PERCENTAGE
+}
+
+enum BookingStatus {
+  PENDING
+  CONTACTED
+  QUOTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum Currency {
+  EGP
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum Locale {
+  AR
+  EN
+}
+
+enum CMSSectionType {
+  HERO
+  DESTINATION_SEARCH
+  FEATURED_DESTINATIONS
+  FEATURED_PACKAGES
+  SEASONAL_OFFERS
+  POPULAR_HOTELS
+  WHY_SPARO
+  TESTIMONIALS
+  CONTACT
+  FOOTER
+  PROMOTION
+}
+
+// Identity and access
+model User {
+  id            String        @id @default(uuid()) @db.Uuid
+  kind          UserKind      @default(CUSTOMER)
+  email         String        @unique @db.VarChar(254)
+  displayName   String
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  roles         UserRole[]
+  customer      Customer?
+  auditLogs     AuditLog[]
+  uploadedMedia MediaAsset[]
+  passwordHash  String?
+  sessions      AuthSession[]
+
+  @@unique([id, kind])
+}
+
+model AuthSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model AuthRateLimit {
+  key       String   @id @db.Char(64)
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(80)
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(120)
+  description String?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId     String   @db.Uuid
+  userKind   UserKind @default(ADMIN)
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now()) @db.Timestamptz(3)
+  user       User     @relation(fields: [userId, userKind], references: [id, kind], onDelete: Cascade, onUpdate: Restrict)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  assignedAt   DateTime   @default(now()) @db.Timestamptz(3)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Customer {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @unique @db.Uuid
+  userKind  UserKind         @default(CUSTOMER)
+  phone     String?
+  locale    Locale           @default(AR)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  user      User             @relation(fields: [userId, userKind], references: [id, kind], onDelete: Cascade, onUpdate: Restrict)
+  bookings  BookingRequest[]
+
+  @@unique([userId, userKind])
+}
+
+// Catalog and inventory
+model Destination {
+  id            String             @id @default(uuid()) @db.Uuid
+  slug          String             @unique @db.VarChar(160)
+  nameAr        String
+  nameEn        String
+  descriptionAr String
+  descriptionEn String
+  attractionsAr String[]           @default([])
+  attractionsEn String[]           @default([])
+  isFeatured    Boolean            @default(false)
+  status        PublicationStatus  @default(DRAFT)
+  coverMediaId  String?            @db.Uuid
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(3)
+  coverMedia    MediaAsset?        @relation("DestinationCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  gallery       MediaAsset[]       @relation("DestinationGallery")
+  hotels        DestinationHotel[]
+  packages      TravelPackage[]
+  cmsSections   CMSSection[]       @relation("FeaturedDestinations")
+
+  @@index([status, createdAt])
+  @@index([coverMediaId])
+  @@index([status, isFeatured, id])
+}
+
+model Hotel {
+  id            String              @id @default(uuid()) @db.Uuid
+  slug          String              @unique @db.VarChar(160)
+  nameAr        String
+  nameEn        String
+  descriptionAr String
+  descriptionEn String
+  facilitiesAr  String[]            @default([])
+  facilitiesEn  String[]            @default([])
+  status        PublicationStatus   @default(DRAFT)
+  availability  BookingAvailability @default(CLOSED)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  destinations  DestinationHotel[]
+  rooms         RoomType[]
+  media         MediaAsset[]        @relation("HotelGallery")
+
+  @@index([status, createdAt])
+}
+
+model DestinationHotel {
+  destinationId String         @db.Uuid
+  hotelId       String         @db.Uuid
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  destination   Destination    @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  hotel         Hotel          @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  packageHotels PackageHotel[]
+
+  @@id([destinationId, hotelId])
+  @@index([hotelId])
+}
+
+model RoomType {
+  id            String              @id @default(uuid()) @db.Uuid
+  hotelId       String              @db.Uuid
+  code          String              @db.VarChar(80)
+  nameAr        String
+  nameEn        String
+  descriptionAr String?
+  descriptionEn String?
+  maxOccupancy  Int
+  inventory     Int                 @default(0)
+  status        PublicationStatus   @default(DRAFT)
+  availability  BookingAvailability @default(CLOSED)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  hotel         Hotel               @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  prices        RoomSeasonalPrice[]
+  bookings      BookingRequest[]
+  media         MediaAsset[]        @relation("RoomGallery")
+
+  @@unique([hotelId, code])
+  @@unique([id, hotelId])
+}
+
+model RoomSeasonalPrice {
+  id            String   @id @default(uuid()) @db.Uuid
+  roomTypeId    String   @db.Uuid
+  startsOn      DateTime @db.Date
+  endsBefore    DateTime @db.Date
+  pricePerNight Decimal  @db.Decimal(14, 2)
+  currency      Currency @default(EGP)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  roomType      RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([roomTypeId, startsOn])
+}
+
+model TravelPackage {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  destinationId      String                   @db.Uuid
+  slug               String                   @unique @db.VarChar(160)
+  titleAr            String
+  titleEn            String
+  descriptionAr      String
+  descriptionEn      String
+  itineraryAr        Json                     @db.JsonB
+  itineraryEn        Json                     @db.JsonB
+  durationDays       Int
+  tripType           TripType
+  basePricePerPerson Decimal                  @db.Decimal(14, 2)
+  currency           Currency                 @default(EGP)
+  status             PublicationStatus        @default(DRAFT)
+  availability       BookingAvailability      @default(CLOSED)
+  createdAt          DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @db.Timestamptz(3)
+  destination        Destination              @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  hotels             PackageHotel[]
+  includedServices   PackageIncludedService[]
+  addOns             PackageAddOn[]
+  schedules          TripSchedule[]
+  offers             OfferPackage[]
+  media              MediaAsset[]             @relation("PackageGallery")
+  cmsSections        CMSSection[]             @relation("FeaturedPackages")
+
+  @@unique([id, destinationId])
+  @@unique([id, tripType])
+  @@index([destinationId, status])
+  @@index([status, createdAt])
+}
+
+model PackageHotel {
+  packageId        String           @db.Uuid
+  destinationId    String           @db.Uuid
+  hotelId          String           @db.Uuid
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  package          TravelPackage    @relation(fields: [packageId, destinationId], references: [id, destinationId], onDelete: Restrict)
+  destinationHotel DestinationHotel @relation(fields: [destinationId, hotelId], references: [destinationId, hotelId], onDelete: Restrict)
+  bookings         BookingRequest[]
+
+  @@id([packageId, hotelId])
+  @@unique([packageId, hotelId, destinationId])
+  @@index([destinationId, hotelId])
+}
+
+model PackageIncludedService {
+  id        String        @id @default(uuid()) @db.Uuid
+  packageId String        @db.Uuid
+  nameAr    String
+  nameEn    String
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  package   TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId, sortOrder])
+}
+
+model PackageAddOn {
+  id            String         @id @default(uuid()) @db.Uuid
+  packageId     String         @db.Uuid
+  code          String         @db.VarChar(80)
+  nameAr        String
+  nameEn        String
+  descriptionAr String?
+  descriptionEn String?
+  unitPrice     Decimal        @db.Decimal(14, 2)
+  currency      Currency       @default(EGP)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  package       TravelPackage  @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  bookings      BookingAddOn[]
+
+  @@unique([packageId, code])
+  @@unique([id, packageId])
+}
+
+model TripSchedule {
+  id           String           @id @default(uuid()) @db.Uuid
+  packageId    String           @db.Uuid
+  tripType     TripType         @default(FIXED_DATE)
+  startsOn     DateTime         @db.Date
+  endsOn       DateTime         @db.Date
+  capacity     Int?
+  bookingsOpen Boolean          @default(false)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  package      TravelPackage    @relation(fields: [packageId, tripType], references: [id, tripType], onDelete: Restrict, onUpdate: Restrict)
+  bookings     BookingRequest[]
+
+  @@unique([packageId, startsOn])
+  @@unique([id, packageId])
+}
+
+model Offer {
+  id            String            @id @default(uuid()) @db.Uuid
+  slug          String            @unique @db.VarChar(160)
+  titleAr       String
+  titleEn       String
+  descriptionAr String
+  descriptionEn String
+  discountType  DiscountType
+  discountValue Decimal           @db.Decimal(14, 2)
+  currency      Currency          @default(EGP)
+  startsAt      DateTime          @db.Timestamptz(3)
+  endsAt        DateTime          @db.Timestamptz(3)
+  status        PublicationStatus @default(DRAFT)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+  packages      OfferPackage[]
+  media         MediaAsset[]      @relation("OfferGallery")
+
+  @@index([status, startsAt, endsAt])
+}
+
+model OfferPackage {
+  offerId   String           @db.Uuid
+  packageId String           @db.Uuid
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  offer     Offer            @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  package   TravelPackage    @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  bookings  BookingRequest[]
+
+  @@id([offerId, packageId])
+  @@index([packageId])
+}
+
+// Booking history. Decimal values in pricingSnapshot are encoded as strings.
+model BookingRequest {
+  id              String            @id @default(uuid()) @db.Uuid
+  customerId      String?           @db.Uuid
+  destinationId   String            @db.Uuid
+  packageId       String            @db.Uuid
+  hotelId         String            @db.Uuid
+  roomTypeId      String            @db.Uuid
+  scheduleId      String?           @db.Uuid
+  offerId         String?           @db.Uuid
+  startsOn        DateTime          @db.Date
+  endsOn          DateTime          @db.Date
+  travelerCount   Int
+  contactName     String
+  contactEmail    String            @db.VarChar(254)
+  contactPhone    String
+  contactLocale   Locale            @default(AR)
+  currency        Currency          @default(EGP)
+  pricePerPerson  Decimal           @db.Decimal(14, 2)
+  discountAmount  Decimal           @default(0) @db.Decimal(14, 2)
+  estimatedTotal  Decimal           @db.Decimal(14, 2)
+  pricingSnapshot Json              @db.JsonB
+  status          BookingStatus     @default(PENDING)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  customer        Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  packageHotel    PackageHotel      @relation(fields: [packageId, hotelId, destinationId], references: [packageId, hotelId, destinationId], onDelete: Restrict, onUpdate: Restrict)
+  roomType        RoomType          @relation(fields: [roomTypeId, hotelId], references: [id, hotelId], onDelete: Restrict, onUpdate: Restrict)
+  schedule        TripSchedule?     @relation(fields: [scheduleId, packageId], references: [id, packageId], onDelete: Restrict, onUpdate: Restrict)
+  offerPackage    OfferPackage?     @relation(fields: [offerId, packageId], references: [offerId, packageId], onDelete: Restrict, onUpdate: Restrict)
+  travelers       BookingTraveler[]
+  addOns          BookingAddOn[]
+
+  @@unique([id, packageId])
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+  @@index([packageId, hotelId, destinationId])
+  @@index([roomTypeId, hotelId])
+  @@index([scheduleId, packageId])
+  @@index([offerId, packageId])
+}
+
+model BookingTraveler {
+  id          String         @id @default(uuid()) @db.Uuid
+  bookingId   String         @db.Uuid
+  fullName    String
+  dateOfBirth DateTime?      @db.Date
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  booking     BookingRequest @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+}
+
+model BookingAddOn {
+  bookingId String         @db.Uuid
+  addOnId   String         @db.Uuid
+  packageId String         @db.Uuid
+  quantity  Int
+  nameAr    String
+  nameEn    String
+  unitPrice Decimal        @db.Decimal(14, 2)
+  currency  Currency       @default(EGP)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  booking   BookingRequest @relation(fields: [bookingId, packageId], references: [id, packageId], onDelete: Restrict, onUpdate: Restrict)
+  addOn     PackageAddOn   @relation(fields: [addOnId, packageId], references: [id, packageId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([bookingId, addOnId])
+  @@index([addOnId, packageId])
+}
+
+// Media and content
+model MediaAsset {
+  id                String          @id @default(uuid()) @db.Uuid
+  storageKey        String          @unique
+  type              MediaType
+  mimeType          String
+  sizeBytes         BigInt
+  altAr             String?
+  altEn             String?
+  uploadedById      String?         @db.Uuid
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+  uploadedBy        User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  destinationCovers Destination[]   @relation("DestinationCover")
+  destinations      Destination[]   @relation("DestinationGallery")
+  hotels            Hotel[]         @relation("HotelGallery")
+  rooms             RoomType[]      @relation("RoomGallery")
+  packages          TravelPackage[] @relation("PackageGallery")
+  offers            Offer[]         @relation("OfferGallery")
+  cmsContent        CMSContent[]    @relation("CMSMedia")
+
+  @@index([type, createdAt])
+  @@index([uploadedById])
+}
+
+model CMSSection {
+  id                   String          @id @default(uuid()) @db.Uuid
+  key                  String          @unique @db.VarChar(120)
+  type                 CMSSectionType
+  sortOrder            Int             @default(0)
+  isVisible            Boolean         @default(false)
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+  content              CMSContent[]
+  featuredDestinations Destination[]   @relation("FeaturedDestinations")
+  featuredPackages     TravelPackage[] @relation("FeaturedPackages")
+
+  @@index([isVisible, sortOrder, id])
+}
+
+model CMSContent {
+  id        String       @id @default(uuid()) @db.Uuid
+  sectionId String       @db.Uuid
+  locale    Locale
+  heading   String?
+  body      String?
+  data      Json?        @db.JsonB
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  section   CMSSection   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  media     MediaAsset[] @relation("CMSMedia")
+
+  @@unique([sectionId, locale])
+}
+
+// Operations
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(120)
+  entityType String   @db.VarChar(80)
+  entityId   String?
+  requestId  String?  @db.Uuid
+  metadata   Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key       String   @id @db.VarChar(120)
+  value     Json     @db.JsonB
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

@@ -1,0 +1,31 @@
+@source "./components";
+
+@theme static {
+  --color-sparo-navy: #020D1D;
+  --color-sparo-navy-secondary: #102B4B;
+  --color-sparo-orange: #FF8A00;
+  --color-sparo-gold: #FFB800;
+  --color-sparo-white: #FFFFFF;
+  --color-sparo-gray: #B8C4D2;
+}
+
+@theme inline {
+  --color-background: var(--color-sparo-navy);
+  --color-foreground: var(--color-sparo-white);
+  --color-primary: var(--color-sparo-orange);
+  --color-primary-foreground: var(--color-sparo-navy);
+  --color-secondary: var(--color-sparo-navy-secondary);
+  --color-secondary-foreground: var(--color-sparo-white);
+  --color-accent: var(--color-sparo-gold);
+  --color-accent-foreground: var(--color-sparo-navy);
+  --color-muted: var(--color-sparo-navy-secondary);
+  --color-muted-foreground: var(--color-sparo-gray);
+  --color-card: var(--color-sparo-navy-secondary);
+  --color-card-foreground: var(--color-sparo-white);
+  --color-popover: var(--color-sparo-navy-secondary);
+  --color-popover-foreground: var(--color-sparo-white);
+  --color-border: var(--color-sparo-navy-secondary);
+  --color-input: var(--color-sparo-gray);
+  --color-ring: var(--color-sparo-gold);
+  --color-destructive: #ef4444;
+}

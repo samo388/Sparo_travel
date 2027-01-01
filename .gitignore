@@ -1,0 +1,36 @@
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment and runtime data
+.env*
+!.env.example
+.catalog-media/
+uploads/
+pgdata/
+*.dump
+*.backup
+*.sql
+!apps/api/prisma/migrations/*/migration.sql
+*.sql.gz
+*.sql.bak
+*.sqlite
+*.sqlite3
+
+# Logs, editor state, and temporary files
+*.log
+.cache/
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+*.temp
+*~

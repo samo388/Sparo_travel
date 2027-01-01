@@ -1,0 +1,6 @@
+{
+  "extends": "@sparo/config/base.json",
+  "include": [
+    "src"
+  ]
+}

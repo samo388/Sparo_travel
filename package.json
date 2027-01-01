@@ -1,0 +1,18 @@
+{
+  "name": "sparo-travel",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*' run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "db:validate": "pnpm --filter @sparo/api db:validate",
+    "db:generate": "pnpm --filter @sparo/api db:generate",
+    "db:migrate": "pnpm --filter @sparo/api db:migrate",
+    "db:deploy": "pnpm --filter @sparo/api db:deploy"
+  }
+}

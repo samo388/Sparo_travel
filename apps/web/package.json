@@ -1,0 +1,31 @@
+{
+  "name": "@sparo/web",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@sparo/ui": "workspace:*",
+    "next": "~16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@sparo/types": "workspace:*",
+    "eslint": "^9.39.0",
+    "typescript": "~5.9.3",
+    "@sparo/config": "workspace:*",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint-config-next": "~16.5.3",
+    "tailwindcss": "^4.1.0"
+  }
+}
